@@ -1,1 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicode Converter by Shivhari</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #000; color: #fff; }
+  main { max-width: 1100px; margin: auto; }
+  h1 { font-size: 1.35rem; text-align: center; margin-bottom: 80px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label.title { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea { width: 100%; height: 50vh; padding: 12px; border: 1px solid #c9ccd1; border-radius: 8px;
+             font-size: 17px; line-height: 1.6; resize: vertical; background: #000; color: #fff; }
+  #output { font-family: "Noto Sans Devanagari", "Mangal", "Nirmala UI", sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 14px 0; }
+  button { padding: 11px 22px; border: 0; border-radius: 8px; background: #1565c0; color: #fff; font-size: 16px; cursor: pointer; }
+  button.alt { background: #5f6b7a; }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    textarea { height: 28vh; }
+    button { flex: 1; }
+    h1 { margin-bottom: 24px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shree-Dev &rarr; Unicode</h1>
+  <div class="grid">
+    <div>
+      <label class="title" for="input">Shree-Dev text</label>
+      <textarea id="input" placeholder="Paste Shree-Dev text here..." spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label class="title" for="output">Unicode text</label>
+      <textarea id="output" placeholder="Unicode text appears here" readonly></textarea>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="convert">Convert</button>
+    <button id="copy">Copy</button>
+    <button id="clear" class="alt">Clear</button>
+    <label><input type="checkbox" id="digits"> Devanagari digits (०-९)</label>
+  </div>
+</main>
 
+<script id="engine">
+// Mapping reference: gist.github.com/answerquest/6eabdd3da17a62b18430
+const I = "\u0001";     // short i, typed BEFORE the consonant
+const IM = "\u0002";    // short i + anusvara, typed BEFORE the consonant
+const R = "\u0003";     // reph, typed AFTER the syllable
+
+const MAP = {};
+function add(keys, values) {
+  const k = keys.split(" "), v = values.split(" ");
+  if (k.length !== v.length) throw new Error("Mapping mismatch: " + keys);
+  k.forEach((key, n) => MAP[key] = v[n]);
+}
+
+// nukta letters
+add("µH ™ ˜ µJ µO µS µT µ\\", "क़ ख़् ख़ ग़ ज़ ड़ ढ़ फ़");
+// special conjuncts
+add("ú j k l Ì Í Î", "क्ष् क्ष ज्ञ श्र त्र त्र् त्त्");
+add("® ¯ é ê", "्रु ्रू रु रू");
+add("# ‚ ƒ „ † ‡ ˆ ‰", "ञ्च् ज्ज् च्च ल्ल ह्ण ह्ल ह्व ्व");
+add("’ • ¬ – — œ", "ङ्क ङ्घ ङ्क्ष ह्न ड्ढ श्व");
+add("³ ¶ ¸ ¹ º ¼ Ã ¾ Å Æ Ç È É", "्न ङ्म क्क क्व क्त ख्र झ्र ग्न ट्ट ट्ठ ठ्ठ ड्ड ड्ढ");
+add("Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Þ à á ï ð", "द्र दृ द्ग द्घ द्द द्ध द्न द्ब द्भ द्म द्य द्व न्न प्र प्त ष्ट ष्ठ");
+add("ò ó õ ö ÷ ø ü ý", "स्र स्त्र ह्र हृ ह्म ह्य श्च श्न");
+add("ç Œ ´ «", "्य ्र ्र ्र");
+// consonants and half consonants
+add("Š » ½ ¿ H I J K L", "क् ख् ग् घ् क ख ग घ ङ");
+add("À Á Â Ä M N O P", "च् ज् झ् ञ् च छ ज झ");
+add("Q R S T Ê U", "ट ठ ड ढ ण् ण");
+add("Ë Ï Ü Ý V W X Y Z", "त् थ् ध् न् त थ द ध न");
+add("ß â ã ä å n \\ ~ ^ _", "प् फ् ब् भ् म् प फ ब भ म");
+add("æ ë ì í î ù û ñ ô", "य् ल् व् श् ष् ळ् श् स् ह्");
+add("` a b c d e f g h i", "य र ल ल व श ष स ह ळ");
+// vowels
+add("Am¡ Amo Am° Am A B© B C D F G Eo E", "औ ओ ऑ आ अ ई इ उ ऊ ऋ ॠ ऐ ए");
+// matras and signs
+add("m r s t ww w x y z ¥ ¦ | o ¡ ¢ … §§ § ¨ µ", "ा ी ी ीं ु ु ु ू ू ृ ॄ ें े ै ैं ः ं ं ं ़");
+add("þ ÿ ° ± ²", "ु ू ॅ ँ ्");
+// punctuation
+add("› @ & \" ' “ ”", "ॐ ऽ । ‘ ’ ‘ ’");
+
+// short i and reph
+Object.assign(MAP, {
+  "{": I, "p": I, "[": I, "q": IM,
+  "©": R, "©©": R, "ª": "ं" + R, "£": "ै" + R, "¤": "ैं" + R,
+  "u": "ी" + R, "v": "ीं" + R, "}": "े" + R, "]": "ें" + R,
+  ">": "", "$": ""          // filler strokes of the old font
+});
+
+const maxLen = Math.max(...Object.keys(MAP).map(k => k.length));
+
+const CONS = "[\\u0915-\\u0939\\u0958-\\u095F]\\u093C?";
+const SIGNS = "[\\u0901-\\u0903\\u093C\\u093E-\\u094C]*";
+const preI = new RegExp("([\\u0001\\u0002])\\s?((?:" + CONS + "\\u094D)*" + CONS + ")", "g");
+const reph = new RegExp("((?:" + CONS + "\\u094D)*(?:" + CONS + "|[\\u0904-\\u0914])" + SIGNS + ")\\u0003", "g");
+
+// order matters
+const FIXES = [
+  ["्ा", ""], ["्ो", "े"], ["्ौ", "ै"], ["्ॉ", "ॅ"],
+  ["ाें", "ों"], ["अा", "आ"], ["अो", "ओ"], ["अौ", "औ"], ["आे", "ओ"], ["आै", "औ"], ["आॅ", "ऑ"],
+  ["अॅ", "ॲ"], ["एे", "ऐ"], ["ाे", "ो"], ["ाै", "ौ"], ["ाॅ", "ॉ"], ["ॅा", "ॉ"],
+  ["ेा", "ो"], ["ैा", "ौ"], ["ेे", "े"],
+  ["ंा", "ां"], ["ंु", "ुं"], ["ंू", "ूं"], ["ंृ", "ृं"], ["ंे", "ें"],
+  ["ँा", "ाँ"], ["ँू", "ूँ"], ["ॅं", "ँ"], ["ंॅ", "ँ"]
+];
+
+function convert(text, devDigits) {
+  // 1. single pass, longest match first
+  let out = "";
+  for (let pos = 0; pos < text.length; ) {
+    let len = Math.min(maxLen, text.length - pos);
+    while (len > 0 && !Object.prototype.hasOwnProperty.call(MAP, text.substr(pos, len))) len--;
+    if (len) { out += MAP[text.substr(pos, len)]; pos += len; }
+    else { out += text[pos]; pos++; }
+  }
+  // 2. join half letter + stem
+  out = out.split("्ा").join("");
+  // 3. move short i after its consonant cluster
+  out = out.replace(preI, (m, mark, cluster) => cluster + (mark === I ? "ि" : "िं"));
+  // 4. combine matras
+  for (const [a, b] of FIXES) out = out.split(a).join(b);
+  // 5. matra typed before rakar
+  out = out.replace(/([\u093E-\u094C])\u094Dर/g, "्र$1");
+  // 6. move reph before its syllable
+  out = out.replace(reph, "र्$1");
+  // leftovers (incomplete input)
+  out = out.replace(/\u0001/g, "ि").replace(/\u0002/g, "िं").replace(/\u0003/g, "र्");
+  if (devDigits) out = out.replace(/[0-9]/g, d => "०१२३४५६७८९"[d]);
+  return out;
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const run = () => $("output").value = convert($("input").value, $("digits").checked);
+$("input").addEventListener("input", run);
+$("digits").addEventListener("change", run);
+$("convert").onclick = run;
+$("clear").onclick = () => { $("input").value = ""; run(); $("input").focus(); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("output").value); }
+  catch (e) { $("output").select(); document.execCommand("copy"); }
+  $("copy").textContent = "Copied ✓";
+  setTimeout(() => $("copy").textContent = "Copy", 1500);
+};
+</script>
+</body>
+</html>
+
+<!-- Shree-Dev-0714 to Unicode Converter -->
+
+<!-- Designed by Shivhari Gadekar 5 December 2026 -->
